@@ -88,6 +88,7 @@ export class WebGpuLeniaEngine {
   private readonly bufferSize: number;
   private currentIndex = 0;
   private previous?: Float32Array;
+  private lastStep: Promise<unknown> = Promise.resolve();
 
   private constructor(device: GPUDevice, species: Species, size: number) {
     this.device = device;
@@ -179,7 +180,14 @@ export class WebGpuLeniaEngine {
     this.writeParams();
   }
 
-  async step(steps: number): Promise<WebGpuFrame> {
+  // One step waits for the other: the result of only one can be read back at a time.
+  step(steps: number): Promise<WebGpuFrame> {
+    const frame = this.lastStep.then(() => this.runSteps(steps));
+    this.lastStep = frame.catch(() => undefined);
+    return frame;
+  }
+
+  private async runSteps(steps: number): Promise<WebGpuFrame> {
     const encoder = this.device.createCommandEncoder();
 
     for (let step = 0; step < steps; step += 1) {

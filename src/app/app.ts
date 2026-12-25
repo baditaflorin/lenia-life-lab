@@ -178,9 +178,14 @@ class LeniaApp {
 
     if (!this.stepping) {
       this.stepping = true;
+      const species = this.species;
       this.engine
         ?.step(this.engine.mode === "webgpu" ? 2 : 1)
         .then((frame) => {
+          if (species !== this.species) {
+            return; // A picture of the creature that was just replaced.
+          }
+
           this.renderer?.update(frame.cells, this.species.colorway, frame.metrics);
           this.audio.update(frame.metrics, this.species);
           this.ui.generation.textContent = frame.generation.toLocaleString();
