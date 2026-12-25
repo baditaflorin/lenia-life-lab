@@ -65,6 +65,9 @@ class LeniaApp {
   private readonly audio = new CreatureAudio();
   private ui!: Ui;
   private species: Species = defaultSpecies();
+  // The last one that was seen swimming: the parent when the one on the screen is lost.
+  private lastAlive: Species = defaultSpecies();
+  private lost = false;
   private saved: Species[] = [];
   private starters: Species[] = [];
   private engine?: LeniaEngine;
@@ -101,7 +104,7 @@ class LeniaApp {
     this.ui.awaken.addEventListener("click", () => void this.toggleRunning());
     this.ui.mutate.addEventListener(
       "click",
-      () => void this.replaceSpecies(mutateSpecies(this.species, this.math), "Mutated")
+      () => void this.replaceSpecies(mutateSpecies(this.parent(), this.math), "Mutated")
     );
     this.ui.crossbreed.addEventListener("click", () => void this.crossbreed());
     this.ui.save.addEventListener("click", () => this.saveCurrent());
@@ -162,7 +165,9 @@ class LeniaApp {
       this.ui.audio.textContent = "Sound on";
     }
 
-    this.setStatus("Alive");
+    if (this.engine.generation === 0) {
+      this.setStatus("Growing");
+    }
   }
 
   private loop(): void {
@@ -182,6 +187,7 @@ class LeniaApp {
           this.ui.movement.textContent = frame.metrics.movement.toFixed(4);
           this.ui.population.textContent = frame.metrics.population.toFixed(3);
           this.ui.energy.textContent = frame.metrics.energy.toFixed(3);
+          this.watch(frame.generation, frame.metrics.population);
         })
         .catch((error: unknown) => {
           this.running = false;
@@ -196,8 +202,27 @@ class LeniaApp {
     this.raf = requestAnimationFrame(() => this.loop());
   }
 
+  // Says what became of the creature. Most mutants and crossbreeds do not live.
+  private watch(generation: number, population: number): void {
+    const empty = population < 0.0005;
+    const full = population > 0.15 && generation >= 200;
+
+    if (empty || full) {
+      this.lost = true;
+      this.setStatus(empty ? "Died out" : "Overgrown");
+    } else if (generation >= 200) {
+      this.lastAlive = this.species;
+      this.setStatus("Alive");
+    }
+  }
+
+  private parent(): Species {
+    return this.lost ? this.lastAlive : this.species;
+  }
+
   private async replaceSpecies(species: Species, status: string): Promise<void> {
     this.species = species;
+    this.lost = false;
     this.syncSpeciesPanel();
     this.engine?.reset(species);
     setSpeciesHash(species);
@@ -219,8 +244,9 @@ class LeniaApp {
   }
 
   private async crossbreed(): Promise<void> {
-    const partner = this.saved.find((item) => item.id !== this.species.id) ?? this.randomStarter();
-    await this.replaceSpecies(crossBreedSpecies(this.species, partner, this.math), "Crossbred");
+    const parent = this.parent();
+    const partner = this.saved.find((item) => item.id !== parent.id) ?? this.randomStarter(parent);
+    await this.replaceSpecies(crossBreedSpecies(parent, partner, this.math), "Crossbred");
   }
 
   private saveCurrent(): void {
@@ -299,13 +325,16 @@ class LeniaApp {
     }
   }
 
-  private randomStarter(): Species {
-    const index = Math.floor(Math.random() * this.starters.length);
-    return this.starters[index] ?? defaultSpecies();
+  private randomStarter(other: Species): Species {
+    const starters = this.starters.filter((item) => item.id !== other.id);
+    const index = Math.floor(Math.random() * starters.length);
+    return starters[index] ?? defaultSpecies();
   }
 
   private setStatus(message: string): void {
-    this.ui.status.textContent = message;
+    if (this.ui.status.textContent !== message) {
+      this.ui.status.textContent = message;
+    }
   }
 
   private applyVersion(): void {
@@ -334,6 +363,8 @@ function template(): string {
           </div>
         </div>
         <footer class="habitat-footer">
+          <span>Lenia and Orbium are by
+            <a href="https://chakazul.github.io/lenia.html" target="_blank" rel="noreferrer">Bert Wang-Chak Chan</a></span>
           <a id="github-link" target="_blank" rel="noreferrer">Star on GitHub</a>
           <a id="paypal-link" target="_blank" rel="noreferrer">Support via PayPal</a>
           <span>v<span id="app-version"></span></span>

@@ -61,8 +61,7 @@ export function renameFromSeed(seed: number): string {
 
 export function mutateSpecies(parent: Species, math?: LeniaMath): Species {
   const random = mulberry32(hashString(`${parent.id}:${Date.now()}:${parent.seed}`));
-  const seed = randomInt(random, 1, 2_147_483_647);
-  const mutationSeed = hashString(`${parent.id}:${seed}`);
+  const mutationSeed = randomInt(random, 1, 2_147_483_647);
   const mutate = (value: number, minimum: number, maximum: number, amount: number, salt: number) =>
     roundTo(
       math?.mutateFloat(value, minimum, maximum, amount, mutationSeed ^ salt) ??
@@ -70,24 +69,29 @@ export function mutateSpecies(parent: Species, math?: LeniaMath): Species {
       4
     );
 
+  // Small steps from the same start. Bigger ones, or a new start, almost never live.
   return createSpecies({
-    name: renameFromSeed(seed),
-    seed,
-    radius: mutate(parent.radius, 5, 20, 0.16, 11),
-    mu: mutate(parent.mu, 0.05, 0.55, 0.12, 23),
-    sigma: mutate(parent.sigma, 0.008, 0.12, 0.2, 37),
-    dt: mutate(parent.dt, 0.025, 0.28, 0.18, 41),
-    growth: mutate(parent.growth, 0.5, 1.8, 0.14, 53),
+    name: renameFromSeed(mutationSeed),
+    seed: parent.seed,
+    radius: mutate(parent.radius, 5, 20, 0.067, 11),
+    mu: mutate(parent.mu, 0.05, 0.55, 0.008, 23),
+    sigma: mutate(parent.sigma, 0.008, 0.12, 0.007, 37),
+    dt: mutate(parent.dt, 0.025, 0.28, 0.04, 41),
+    growth: mutate(parent.growth, 0.5, 1.8, 0.023, 53),
     colorway: random() > 0.7 ? choice(random, colorways) : parent.colorway,
     parents: [parent.id]
   });
 }
 
 export function crossBreedSpecies(left: Species, right: Species, math?: LeniaMath): Species {
-  const seed = math?.mixSeed(left.seed, right.seed) ?? hashString(`${left.seed}:${right.seed}`);
+  const seed = hashString(`${left.id}:${right.id}`);
   const random = mulberry32(seed);
+  // The child takes after one parent, with its start, and has a little of the other.
+  // Halfway between two creatures there is almost never a third one.
+  const main = random() > 0.5 ? left : right;
+  const share = main === left ? 0.85 : 0.15;
   const blend = (a: number, b: number, minimum: number, maximum: number, amount: number, salt: number) => {
-    const base = random() > 0.5 ? a * 0.65 + b * 0.35 : a * 0.35 + b * 0.65;
+    const base = a * share + b * (1 - share);
     return roundTo(
       math?.mutateFloat(base, minimum, maximum, amount, seed ^ salt) ??
         jitter(base, minimum, maximum, amount, random),
@@ -97,12 +101,12 @@ export function crossBreedSpecies(left: Species, right: Species, math?: LeniaMat
 
   return createSpecies({
     name: renameFromSeed(seed),
-    seed,
-    radius: blend(left.radius, right.radius, 5, 20, 0.1, 101),
-    mu: blend(left.mu, right.mu, 0.05, 0.55, 0.08, 103),
-    sigma: blend(left.sigma, right.sigma, 0.008, 0.12, 0.12, 107),
-    dt: blend(left.dt, right.dt, 0.025, 0.28, 0.1, 109),
-    growth: blend(left.growth, right.growth, 0.5, 1.8, 0.1, 113),
+    seed: main.seed,
+    radius: blend(left.radius, right.radius, 5, 20, 0.02, 101),
+    mu: blend(left.mu, right.mu, 0.05, 0.55, 0.002, 103),
+    sigma: blend(left.sigma, right.sigma, 0.008, 0.12, 0.002, 107),
+    dt: blend(left.dt, right.dt, 0.025, 0.28, 0.012, 109),
+    growth: blend(left.growth, right.growth, 0.5, 1.8, 0.008, 113),
     colorway: random() > 0.5 ? left.colorway : right.colorway,
     parents: [left.id, right.id]
   });

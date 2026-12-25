@@ -24,6 +24,12 @@ make test
 make smoke
 ```
 
+## The Creatures
+
+Lenia is the work of Bert Wang-Chak Chan: "Lenia: Biology of Artificial Life", Complex Systems 28-3 (2019), https://chakazul.github.io/lenia.html. He found and named Orbium, Scutium and Gyrorbium; four of the seven starters use his published numbers. The other three are finds of this app with the same rule. All seven swim: a unit test runs each for 150 steps and checks its mass and its way.
+
+Most mutants and crossbreeds do not live: about one in three does. The app then says "Died out" or "Overgrown", and the next one is made from the last creature that lived.
+
 ## What Works In V1
 
 - Mutate and crossbreed Lenia species from compact parameter genomes.

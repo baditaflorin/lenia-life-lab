@@ -20,9 +20,7 @@ export async function createLeniaEngine(
   try {
     return (await WebGpuLeniaEngine.create(species, size)) as LeniaEngine;
   } catch (error) {
-    if (import.meta.env.DEV) {
-      console.info("Falling back to CPU Lenia engine.", error);
-    }
+    console.info("Falling back to CPU Lenia engine.", error);
     return new CpuLeniaEngine(species, size, math) as LeniaEngine;
   }
 }

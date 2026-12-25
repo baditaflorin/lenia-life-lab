@@ -10,6 +10,8 @@ export interface WebGpuFrame {
 
 const WORKGROUP_SIZE = 8;
 
+// "target" is a reserved word in WGSL. A shader that uses it does not compile, and
+// WebGPU then runs nothing at all, without an exception.
 const shaderSource = /* wgsl */ `
 struct Params {
   width: u32,
@@ -22,8 +24,8 @@ struct Params {
   time: f32,
 }
 
-@group(0) @binding(0) var<storage, read> source: array<f32>;
-@group(0) @binding(1) var<storage, read_write> target: array<f32>;
+@group(0) @binding(0) var<storage, read> cells: array<f32>;
+@group(0) @binding(1) var<storage, read_write> next_cells: array<f32>;
 @group(0) @binding(2) var<uniform> params: Params;
 
 fn wrap_coord(value: i32, maximum: u32) -> u32 {
@@ -58,7 +60,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
       let w = kernel(distance, params.radius);
       let sx = wrap_coord(i32(id.x) + dx, params.width);
       let sy = wrap_coord(i32(id.y) + dy, params.height);
-      sum = sum + source[sy * params.width + sx] * w;
+      sum = sum + cells[sy * params.width + sx] * w;
       weight = weight + w;
     }
   }
@@ -67,7 +69,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   let q = (neighborhood - params.mu) / max(params.sigma, 0.0001);
   let bell = exp(-0.5 * q * q);
   let growth = (2.0 * bell - 1.0) * params.growth;
-  target[index] = clamp(source[index] + params.dt * growth, 0.0, 1.0);
+  next_cells[index] = clamp(cells[index] + params.dt * growth, 0.0, 1.0);
 }
 `;
 
@@ -140,7 +142,17 @@ export class WebGpuLeniaEngine {
     }
 
     const device = await adapter.requestDevice();
-    return new WebGpuLeniaEngine(device, species, size);
+    // A shader that does not compile raises no exception: ask, so that the caller can use the CPU.
+    device.pushErrorScope("validation");
+    const engine = new WebGpuLeniaEngine(device, species, size);
+    const problem = await device.popErrorScope();
+
+    if (problem) {
+      device.destroy();
+      throw new Error(`WebGPU refused the simulation: ${problem.message}`);
+    }
+
+    return engine;
   }
 
   reset(species: Species): void {

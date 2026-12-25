@@ -1,99 +1,99 @@
 import { createSpecies, type Species } from "./species";
 
-// Canonical Lenia species drawn from Bert Chan's published work. The
-// parameter quadruple (radius, mu, sigma, dt) is what defines a Lenia
-// "creature" — these particular values yield well-known shapes that move,
-// rotate, or pulse rather than dissolving into noise. Bundling them as
-// presets lets a new user click and immediately see Lenia behaving like
-// the published demos instead of starting from random-looking parameters.
+// A Lenia creature is a pair: the numbers of the rule and the start it grows from.
+// With other starts the same numbers mostly give an empty field or a full one, so each
+// seed here was searched for: in the simulation its spots turn into one creature within
+// about 100 steps, and the creature still swims after 6,000.
 //
-// References:
-//   Chan, B. "Lenia: Biology of Artificial Life", Complex Systems 28-3 (2019).
-//   https://chakazul.github.io/lenia.html (parameter atlas).
+// The first four use numbers published by Bert Wang-Chak Chan, who found and named these
+// creatures. The last three are our own finds with the same rule.
+//   Chan, B. W.-C. "Lenia: Biology of Artificial Life", Complex Systems 28-3 (2019).
+//   https://chakazul.github.io/lenia.html
+// Hydrogeminium, Fish and others need a kernel with several rings, which this app does not have.
 export const starterSpecies: Species[] = [
   createSpecies({
     name: "Orbium",
-    seed: 14_001,
+    seed: 294,
+    radius: 13,
+    mu: 0.15,
+    sigma: 0.015,
+    dt: 0.1,
+    growth: 1.0,
+    colorway: "aurora",
+    parents: [],
+    notes: "Orbium unicaudatus, the first creature Chan found. A round body that swims in a straight line."
+  }),
+  createSpecies({
+    name: "Scutium",
+    seed: 1_897,
+    radius: 13,
+    mu: 0.29,
+    sigma: 0.045,
+    dt: 0.1,
+    growth: 1.0,
+    colorway: "ember",
+    parents: [],
+    notes: "Scutium solidus. A small thick shield, slower than Orbium."
+  }),
+  createSpecies({
+    name: "Gyrorbium",
+    seed: 4_130,
+    radius: 13,
+    mu: 0.133,
+    sigma: 0.0177,
+    dt: 0.1,
+    growth: 1.0,
+    colorway: "reef",
+    parents: [],
+    notes: "The numbers of Gyrorbium revolvens. From this start it swims in a straight line."
+  }),
+  createSpecies({
+    name: "Orbium bicaudatus",
+    seed: 852,
     radius: 13,
     mu: 0.15,
     sigma: 0.014,
     dt: 0.1,
     growth: 1.0,
-    colorway: "aurora",
-    parents: [],
-    notes: "The canonical Lenia glider. The first long-lived self-propelled creature Chan published."
-  }),
-  createSpecies({
-    name: "Scutium",
-    seed: 27_318,
-    radius: 13,
-    mu: 0.29,
-    sigma: 0.039,
-    dt: 0.1,
-    growth: 1.0,
-    colorway: "ember",
-    parents: [],
-    notes: "Hexagonal shield-shaped life form. Higher mu makes it more compact than Orbium."
-  }),
-  createSpecies({
-    name: "Gyrorbium",
-    seed: 51_877,
-    radius: 18,
-    mu: 0.156,
-    sigma: 0.0224,
-    dt: 0.1,
-    growth: 1.0,
-    colorway: "reef",
-    parents: [],
-    notes: "Slow rotating ring. Bigger kernel radius shifts the growth curve toward circular dynamics."
-  }),
-  createSpecies({
-    name: "Hydrogeminium",
-    seed: 88_142,
-    radius: 18,
-    mu: 0.26,
-    sigma: 0.036,
-    dt: 0.1,
-    growth: 1.0,
     colorway: "violet",
     parents: [],
-    notes: "Two-headed propagator. Travels in a stable formation rather than as a single blob."
+    notes: "The two-tailed Orbium: the same ring with a slightly stricter rule."
   }),
   createSpecies({
-    name: "Fish",
-    seed: 96_311,
+    name: "Double shield",
+    seed: 34_619,
     radius: 16,
-    mu: 0.182,
-    sigma: 0.018,
+    mu: 0.336,
+    sigma: 0.0489,
     dt: 0.1,
     growth: 1.0,
     colorway: "solar",
     parents: [],
-    notes: "Elongated swimmer with a tail-like trailing pattern. Often shown in Lenia introductions."
+    notes: "Two shields side by side that swim as one."
   }),
   createSpecies({
-    name: "Volvox",
-    seed: 12_044,
-    radius: 12,
-    mu: 0.21,
-    sigma: 0.029,
-    dt: 0.115,
+    name: "Triple shield",
+    seed: 81_418,
+    radius: 14,
+    mu: 0.307,
+    sigma: 0.043,
+    dt: 0.1,
     growth: 1.0,
     colorway: "aurora",
     parents: [],
-    notes: "Stable colonial spheroid. Survives perturbation better than the gliders."
+    notes: "Three shields in a row. The long body swims sideways."
   }),
   createSpecies({
-    name: "Blastula",
-    seed: 73_551,
-    radius: 10,
-    mu: 0.205,
-    sigma: 0.032,
-    dt: 0.145,
-    growth: 1.05,
+    name: "Big glider",
+    seed: 3_014,
+    radius: 18,
+    mu: 0.129,
+    sigma: 0.0147,
+    dt: 0.1,
+    growth: 1.0,
     colorway: "ember",
     parents: [],
-    notes: "Original Aster Bloom parameters — a vigorous splitter that fills the habitat in a few seconds."
+    notes: "A relative of Orbium with a wider ring. The fastest of the seven."
   })
 ];
 
