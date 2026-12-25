@@ -1,4 +1,4 @@
-const CACHE_NAME = "lenia-life-lab-v1";
+const CACHE_NAME = "lenia-life-lab-v2";
 const BASE = "/lenia-life-lab/";
 
 self.addEventListener("install", (event) => {
@@ -23,6 +23,21 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
 
   if (request.method !== "GET" || !request.url.includes(BASE)) {
+    return;
+  }
+
+  // The page itself comes from the network when there is one, or a visitor who comes back
+  // would keep the old version for ever.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(BASE, copy));
+          return response;
+        })
+        .catch(() => caches.match(BASE))
+    );
     return;
   }
 
