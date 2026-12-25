@@ -1,5 +1,6 @@
 import type { LeniaMetrics } from "../features/lenia/metrics";
 import type { Colorway } from "../features/lenia/species";
+import { FIELD_DRIFT, FIELD_OF_VIEW, FIELD_SIDE, PEAK_HEIGHT, fieldTurns, placeCamera } from "./camera";
 
 export interface LeniaRenderer {
   update(cells: Float32Array, colorway: Colorway, metrics: LeniaMetrics): void;
@@ -49,13 +50,12 @@ export async function createLeniaRenderer(container: HTMLElement, size: number):
   container.replaceChildren(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x07120f, 2.5, 6);
+  const fog = new THREE.Fog(0x07120f, 2.5, 6);
+  scene.fog = fog;
 
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 10);
-  camera.position.set(0, -2.65, 2.2);
-  camera.lookAt(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.01, 10);
 
-  const geometry = new THREE.PlaneGeometry(2.8, 2.8, size - 1, size - 1);
+  const geometry = new THREE.PlaneGeometry(FIELD_SIDE, FIELD_SIDE, size - 1, size - 1);
   const colors = new Float32Array(size * size * 3);
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
@@ -67,7 +67,6 @@ export async function createLeniaRenderer(container: HTMLElement, size: number):
   });
 
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = -0.2;
   scene.add(mesh);
 
   const key = new THREE.DirectionalLight(0xf7d774, 1.8);
@@ -81,12 +80,25 @@ export async function createLeniaRenderer(container: HTMLElement, size: number):
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);
 
+  let turns = true;
+
   function resize(): void {
     const rect = container.getBoundingClientRect();
-    const width = Math.max(320, Math.floor(rect.width));
-    const height = Math.max(280, Math.floor(rect.height));
+    const width = Math.max(1, Math.floor(rect.width));
+    const height = Math.max(1, Math.floor(rect.height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    turns = fieldTurns(width, height);
+    if (!turns) {
+      mesh.rotation.z = 0;
+    }
+    const { position, target, distance } = placeCamera(camera.aspect, turns);
+    camera.position.set(...position);
+    camera.lookAt(...target);
+    camera.far = distance + 10;
+    // The fog keeps its place around the field: further away, it would hide everything.
+    fog.near = distance - 0.95;
+    fog.far = distance + 2.55;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   }
@@ -98,10 +110,12 @@ export async function createLeniaRenderer(container: HTMLElement, size: number):
       const position = geometry.getAttribute("position");
       const color = geometry.getAttribute("color");
       const palette = palettes[colorway];
+      // The edges are joined, so the seam may be drawn anywhere: here Orbium swims through the middle.
+      const seam = Math.round(size / 3) * size;
 
       for (let index = 0; index < cells.length; index += 1) {
-        const value = cells[index] ?? 0;
-        position.setZ(index, value * 0.52);
+        const value = cells[(index + seam) % cells.length] ?? 0;
+        position.setZ(index, value * PEAK_HEIGHT);
         const [r, g, b] = samplePalette(palette, value);
         color.setXYZ(index, r / 255, g / 255, b / 255);
       }
@@ -109,9 +123,11 @@ export async function createLeniaRenderer(container: HTMLElement, size: number):
       position.needsUpdate = true;
       color.needsUpdate = true;
       geometry.computeVertexNormals();
-      mesh.rotation.z += 0.003 + metrics.movement * 0.45;
-      mesh.position.x = (metrics.centroidX - 0.5) * 0.12;
-      mesh.position.y = (metrics.centroidY - 0.5) * 0.12;
+      if (turns) {
+        mesh.rotation.z += 0.003 + metrics.movement * 0.45;
+      }
+      mesh.position.x = (metrics.centroidX - 0.5) * FIELD_DRIFT;
+      mesh.position.y = (metrics.centroidY - 0.5) * FIELD_DRIFT;
       renderer.render(scene, camera);
     },
     resize,
